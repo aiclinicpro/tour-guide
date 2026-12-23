@@ -215,7 +215,7 @@ esna:[['AD 41 to 54','41-54م','Claudius: the hall is decorated.','كلاودي�
 </script>
 <script>
 {
-const VER=['4, 23 December 2026','٤، ٢٣ ديسمبر ٢٠٢٦'];const $=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const VER=['5, 23 December 2026','٥، ٢٣ ديسمبر ٢٠٢٦'];const $=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const st=(k,d)=>{try{return JSON.parse(localStorage.getItem('sbs.'+k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem('sbs.'+k,JSON.stringify(v))}catch(e){}};
 let A=st('ar',(navigator.language||'').startsWith('ar'))?1:0,reg=st('reg','qena'),kind='all',seen=st('seen',{}),fav=st('fav',{}),fs=st('fs',0),deep=st('deep',true);
 const T=(e,a)=>A?a:e,P2=p=>p[A],by=Object.fromEntries(SITES.map(s=>[s.id,s]));
@@ -508,7 +508,7 @@ document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
  else if(b=q('[data-cpmiss]'))copy(st('miss',[]).join('\n'))});
 
 /* ---------- weekly subscription: signed codes, checked on the phone without internet ---------- */
-const SUB={"price": 250, "pay": "01000299548", "wa": "201000299548", "built": 1797984000000},PUBK={"kty": "EC", "crv": "P-256", "x": "d46NvJqxElYAauLLqxUmxIPaggq9KO6IuSJFRLzTSZM", "y": "0LrGPlzBM3jU5hZkHjhPJ0FmXo6HFWKflMKiOwoxDs0"},FREE=new Set(['dendera']);
+const SUB={"price": 250, "pay": "01060184084", "wa": "201000299548", "built": 1797984000000},PUBK={"kty": "EC", "crv": "P-256", "x": "d46NvJqxElYAauLLqxUmxIPaggq9KO6IuSJFRLzTSZM", "y": "0LrGPlzBM3jU5hZkHjhPJ0FmXo6HFWKflMKiOwoxDs0"},FREE=new Set(['dendera']);
 const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',WK7=6048e5,HR=36e5;
 const dev=(()=>{let d='';try{d=window.Droid&&Droid.device?Droid.device():''}catch(e){}if(!d){d=st('dev','');if(!d){const r=crypto.getRandomValues(new Uint8Array(8));d=[...r].map(x=>B32[x&31]).join('');put('dev',d)}}return d})();
 const devS=dev.slice(0,4)+'-'+dev.slice(4);

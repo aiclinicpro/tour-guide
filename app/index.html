@@ -9,23 +9,33 @@ main{max-width:440px;margin:auto}header{text-align:center}header img{width:104px
 #lg{display:block;margin:0 0 0 auto;background:none;border:1px solid #7f9bc4;color:#fff;font:inherit;border-radius:8px;padding:6px 14px;min-height:44px}
 ol{list-style:none;padding:0;margin:0;display:grid;gap:12px}li{background:#0c274d;border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:center}li b{display:block;font-size:18px}li span{color:#d5e0f0;font-size:15px;line-height:1.5;display:block}svg{width:44px;height:44px;fill:none;stroke:#e8c385;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .big{width:100%;min-height:56px;border:0;border-radius:12px;background:#e8c385;color:#13203b;font:700 19px Cairo,system-ui;margin-top:16px}.bar{height:14px;border-radius:7px;background:#0c274d;overflow:hidden;margin:18px 0 8px}.bar i{display:block;height:100%;width:0;background:#e8c385}
-#m{min-height:3.3em}.n{color:#d5e0f0;font-size:15px}[hidden]{display:none!important}</style></head>
+#pk{border:0;padding:0;margin:0;display:grid;gap:8px}#pk label{display:flex;align-items:center;gap:12px;background:#0c274d;border-radius:12px;padding:10px 14px;min-height:50px}#pk input{width:24px;height:24px;accent-color:#e8c385}#pk span{margin-inline-start:auto;color:#d5e0f0}#m{min-height:3.3em}.n{color:#d5e0f0;font-size:15px}[hidden]{display:none!important}</style></head>
 <body><main><button id="lg"></button><header><img src="icon-180.png" alt=""><h1 id="h"></h1><p id="s"></p></header>
 <section id="ios" hidden><ol id="st"></ol><p class="n" id="nt"></p></section>
-<section id="dl" hidden><p id="dt"></p><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="m" role="status"></p><button class="big" id="go"></button></section></main>
-<script>/* fetch packs, check every piece, store it; used by the first download and by updates */
+<section id="dl" hidden><p id="dt"></p><fieldset id="pk"></fieldset><div class="bar" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="m" role="status"></p><button class="big" id="go"></button></section></main>
+<script>/* fetch packs, check every piece, store it; used by the first download, the rest in the background, and updates.
+   Files come in groups: core, ar, dendera, qena, luxor, aswan, film, en. A phone may keep all of them or only some. */
 const TG={D:'tg-data',M:'tg-meta',base:new URL('./',location.href.split(/[?#]/)[0]).href,
  async cur(){const r=await(await caches.open(this.M)).match(this.base+'_cur');return r?r.json():null},
  async idx(){const r=await fetch('idx.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('idx '+r.status);return r.json()},
- async plan(x){const c=await caches.open(this.D),have=new Set((await c.keys()).map(r=>r.url.split('/_/')[1])),need={};let n=0;for(const h in x.parts)if(!have.has(h))(need[x.parts[h][0]]??=[]).push(h);for(const p in need)n+=x.packs[p];return{c,need,n}},
- async fetch(x,on){const{c,need,n}=await this.plan(x),q=Object.keys(need).sort((a,b)=>+(b===x.first)-+(a===x.first)),got={};const tell=()=>on&&on(Object.values(got).reduce((a,b)=>a+b,0),n);tell();
-  const one=async p=>{for(let t=0;;t++)try{got[p]=0;const r=await fetch('pk/'+p);if(!r.ok)throw Error('pk '+r.status);const b=[],R=r.body.getReader();for(;;){const{done,value}=await R.read();if(done)break;b.push(value);got[p]+=value.length;tell()}
+ names(x){const o={},N=Object.keys(x.files);let i=0;for(const[g,n]of x.gr||[['core',N.length]]){o[g]=N.slice(i,i+n);i+=n}return o},
+ /* the pieces of the chosen groups, in the order of the choice; no choice means everything */
+ list(x,want){const g=this.names(x),s=new Set;for(const k of want||Object.keys(g))for(const f of g[k]||[])for(const h of x.files[f][1])s.add(h);return s},
+ must:(x,l)=>x.gr?['core',l||(JSON.parse(localStorage.getItem('sbs.ar')||'true')?'ar':'en'),'dendera']:undefined,
+ async have(){return new Set((await(await caches.open(this.D)).keys()).map(r=>r.url.split('/_/')[1]))},
+ async plan(x,want){const have=await this.have(),need={};let n=0;for(const h of this.list(x,want))if(!have.has(h)){const[p,,l]=x.parts[h];(need[p]??=[]).push(h);n+=l}return{need,n}},
+ async fetch(x,on,want){const{need,n}=await this.plan(x,want),c=await caches.open(this.D),q=Object.keys(need),got={},mine=p=>need[p].reduce((a,h)=>a+x.parts[h][2],0);const tell=()=>on&&on(Object.values(got).reduce((a,b)=>a+b,0),n);tell();
+  const one=async p=>{const M=mine(p),W=x.packs[p];for(let t=0;;t++)try{got[p]=0;const r=await fetch('pk/'+p);if(!r.ok)throw Error('pk '+r.status);const b=[],R=r.body.getReader();let z=0;for(;;){const{done,value}=await R.read();if(done)break;b.push(value);z+=value.length;got[p]=Math.min(1,z/W)*M;tell()}
     const a=await new Blob(b).arrayBuffer();for(const h of need[p]){const[,o,l]=x.parts[h],s=a.slice(o,o+l),d=[...new Uint8Array(await crypto.subtle.digest('SHA-256',s))].slice(0,10).map(v=>v.toString(16).padStart(2,'0')).join('');if(d!==h)throw Error('check '+p);await c.put(this.base+'_/'+h,new Response(s))}return}
    catch(e){got[p]=0;tell();if(e.name==='QuotaExceededError'||t>=3)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}};
   await Promise.all([0,1,2].map(async()=>{while(q.length)await one(q.shift())}));return n},
- async use(x){const m=await caches.open(this.M),c=await caches.open(this.D);for(const h in x.parts)if(!await c.match(this.base+'_/'+h))throw Error('missing');
-  await m.put(this.base+'_cur',new Response(JSON.stringify({v:x.v,files:x.files})));const w=(await navigator.serviceWorker.ready).active;await new Promise(r=>{const k=new MessageChannel();k.port1.onmessage=r;setTimeout(r,2000);w.postMessage('cur',[k.port2])});
-  for(const r of await c.keys())if(!(r.url.split('/_/')[1]in x.parts))await c.delete(r)}};
+ tell:()=>navigator.serviceWorker.ready.then(s=>new Promise(r=>{const k=new MessageChannel();k.port1.onmessage=r;setTimeout(r,2000);s.active.postMessage('cur',[k.port2])})),
+ async put(k,v){await(await caches.open(this.M)).put(this.base+k,new Response(JSON.stringify(v)))},
+ /* switch to version x once the groups it cannot open without are all here */
+ async use(x,want,must){if((await this.plan(x,must)).n)throw Error('missing');const old=await this.cur(),{cfg,news,...y}=x;if(old&&old.v!==x.v)await this.put('_prev',old);
+  await this.put('_cur',{...y,want,ok:old?0:1,n:0});await this.tell()},
+ /* the new version opened well: the service worker may now drop the old one */
+ async good(){const a=navigator.serviceWorker.controller;if(a)await new Promise(r=>{const k=new MessageChannel();k.port1.onmessage=r;setTimeout(r,4000);a.postMessage('ok',[k.port2])})}};
 
 const $=i=>document.getElementById(i),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 let A=!/^(?!ar)/.test(navigator.language||'ar'),busy=0;const T=(e,a)=>A?a:e,mb=n=>Math.round(n/1e6).toLocaleString(A?'ar-EG':'en');
@@ -34,15 +44,19 @@ function draw(){document.documentElement.lang=A?'ar':'en';document.documentEleme
  $('ios').hidden=!(ios&&!app);$('dl').hidden=!$('ios').hidden;
  $('st').innerHTML=[['sh',T('Press Share','اضغط زرار المشاركة'),T('The square with an arrow, at the bottom of Safari. If you don’t see it, press the three dots first.','المربع اللي فيه سهم، تحت في Safari. لو مش شايفه، اضغط التلات نقط الأول.')],['pl',T('Choose “Add to Home Screen”','اختار «إضافة إلى الشاشة الرئيسية»'),T('Scroll down the list, then press Add.','انزل في القايمة، وبعدها اضغط «إضافة».')],['op',T('Open it from the new icon','افتحه من الأيقونة الجديدة'),T('It downloads once on Wi-Fi, then works without internet.','هينزل مرة واحدة على الواي فاي، وبعدها يشتغل من غير نت.')]].map(([i,b,s])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${ic[i]}</svg><div><b>${b}</b><span>${s}</span></div></li>`).join('');
  $('nt').textContent=T('If this page opened inside Facebook or Instagram, open it in Safari first.','لو الصفحة اتفتحت جوه فيسبوك أو إنستجرام، افتحها في Safari الأول.');
- if(!busy){$('dt').textContent=T('Download the whole guide once: photos, plans and film.','نزّل الدليل كله مرة واحدة: الصور والرسومات والفيلم.');$('go').textContent=T('Download now','نزّل دلوقتي')}}
-$('lg').onclick=()=>{A=!A;draw()};draw();
-let X;const size=async()=>{X=await TG.idx();const{n}=await TG.plan(X);if(!busy)$('m').textContent=T(`${mb(n)} MB. Use Wi-Fi and keep this screen open.`,`${mb(n)} ميجا. خليك على الواي فاي وسيب الشاشة دي مفتوحة.`)};
+ if(!busy){$('dt').textContent=T('Choose the places you will visit. All of them is best: then nothing needs internet.','اختار الأماكن اللي هتزورها. والأحسن تنزّلهم كلهم، وساعتها مش هتحتاج نت خالص.');$('go').textContent=T('Download now','نزّل دلوقتي')}}
+$('lg').onclick=()=>{A=!A;draw();X&&size()};draw();
+let X,off=new Set;const L=[['qena','The rest of Qena','باقي قنا'],['luxor','Luxor','الأقصر'],['aswan','Aswan','أسوان'],['film','Films','الأفلام']],me=()=>A?'ar':'en';
+/* what he needs first, then his choice, the other language last; everything chosen = no list at all */
+const want=()=>['core',me(),'dendera',...L.map(l=>l[0]).filter(g=>!off.has(g)),A?'en':'ar'];
+const size=async()=>{X=X||await TG.idx();if(busy)return;const z=async w=>(await TG.plan(X,w)).n,f=await z(TG.must(X,me())),n=await z(want());let h=`<label><input type="checkbox" checked disabled>${T('The app and Dendera (free)','التطبيق ودندرة (مجاني)')}<span>${mb(f)} ${T('MB','ميجا')}</span></label>`;for(const[g,e,a]of L)h+=`<label><input type="checkbox" data-g="${g}" ${off.has(g)?'':'checked'}>${T(e,a)}<span>${mb(await z([g]))} ${T('MB','ميجا')}</span></label>`;if(busy)return;$('pk').innerHTML=h;$('go').textContent=T(`Download ${mb(n)} MB`,`نزّل ${mb(n)} ميجا`);$('m').textContent=T(`The app opens after the first ${mb(f)} MB, and the rest comes while you look around. Use Wi-Fi.`,`التطبيق هيفتح بعد أول ${mb(f)} ميجا، والباقي بينزل وإنت بتتفرج. خليك على الواي فاي.`)};
+$('pk').onchange=e=>{const g=e.target.dataset.g;off[e.target.checked?'delete':'add'](g);size()};
 (async()=>{if(!('serviceWorker'in navigator)||!window.caches||!crypto.subtle){$('m').textContent=T('Please update iOS, then open this again.','حدّث نظام الموبايل، وافتح الصفحة تاني.');$('go').hidden=true;return}
  await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});if($('dl').hidden)return;if(await TG.cur()&&!/setup/.test(location.search)){await navigator.serviceWorker.ready;if(!sessionStorage.r){sessionStorage.r=1;location.reload()}return}await size()})().catch(()=>{$('m').textContent=T('No internet. Connect, then press Download.','مفيش نت. وصّل النت، واضغط نزّل.')});
-$('go').onclick=async()=>{busy=1;$('go').hidden=true;let wl;const lock=async()=>{try{wl=await navigator.wakeLock.request('screen')}catch(e){}};lock();const vis=()=>document.visibilityState==='visible'&&lock();document.addEventListener('visibilitychange',vis);
- try{try{await navigator.storage.persist()}catch(e){}await navigator.serviceWorker.ready;X=await TG.idx();$('dt').textContent=T('Downloading. Keep this screen open.','بينزل. سيب الشاشة دي مفتوحة.');
-  await TG.fetch(X,(a,n)=>{const p=n?a/n*100:100;document.querySelector('.bar i').style.width=p+'%';document.querySelector('.bar').setAttribute('aria-valuenow',p|0);$('m').textContent=T(`${mb(a)} of ${mb(n)} MB`,`${mb(a)} من ${mb(n)} ميجا`)});
-  $('m').textContent=T('Ready. Opening…','جاهز. بيفتح…');await TG.use(X);try{localStorage.setItem('sbs.cfg',JSON.stringify(X.cfg));localStorage.setItem('sbs.ar',A);localStorage.setItem('sbs.lang','1');localStorage.setItem('sbs.ver',JSON.stringify(X.ver))}catch(e){}location.replace('./')}
- catch(e){busy=0;$('go').hidden=false;draw();$('go').textContent=T('Continue the download','كمّل التنزيل');$('m').textContent=e.name==='QuotaExceededError'?T('The phone is full. Free some space, then continue.','الموبايل مليان. فضّي مساحة وكمّل.'):T('The download stopped. What was downloaded is kept.','التنزيل وقف. اللي نزل محفوظ، وهيكمل من مكانه.')}
+$('go').onclick=async()=>{busy=1;$('go').hidden=true;$('pk').hidden=true;document.querySelector('.bar').hidden=false;let wl;const lock=async()=>{try{wl=await navigator.wakeLock.request('screen')}catch(e){}};lock();const vis=()=>document.visibilityState==='visible'&&lock();document.addEventListener('visibilitychange',vis);
+ try{try{await navigator.storage.persist()}catch(e){}await navigator.serviceWorker.ready;X=await TG.idx();const w=want(),all=w.length===X.gr.length,ms=TG.must(X,me());$('dt').textContent=T('Downloading. Keep this screen open.','بينزل. سيب الشاشة دي مفتوحة.');
+  await TG.fetch(X,(a,n)=>{const p=n?a/n*100:100;document.querySelector('.bar i').style.width=p+'%';document.querySelector('.bar').setAttribute('aria-valuenow',p|0);$('m').textContent=T(`${mb(a)} of ${mb(n)} MB`,`${mb(a)} من ${mb(n)} ميجا`)},ms);
+  $('m').textContent=T('Ready. Opening…','جاهز. بيفتح…');await TG.use(X,all?undefined:w,ms);try{localStorage.setItem('sbs.cfg',JSON.stringify(X.cfg));localStorage.setItem('sbs.ar',A);localStorage.setItem('sbs.lang','1');localStorage.setItem('sbs.ver',JSON.stringify(X.ver))}catch(e){}location.replace('./')}
+ catch(e){busy=0;$('go').hidden=false;$('pk').hidden=false;draw();$('go').textContent=T('Continue the download','كمّل التنزيل');$('m').textContent=e.name==='QuotaExceededError'?T('The phone is full. Free some space, then continue.','الموبايل مليان. فضّي مساحة وكمّل.'):T('The download stopped. What was downloaded is kept.','التنزيل وقف. اللي نزل محفوظ، وهيكمل من مكانه.')}
  finally{document.removeEventListener('visibilitychange',vis);wl&&wl.release().catch(()=>{})}};
 </script></body></html>
